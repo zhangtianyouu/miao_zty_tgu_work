@@ -38,7 +38,11 @@ add_executable(${CMAKE_PROJECT_NAME}
         bsp/bsp_uart/Src/command.c
         bsp/bsp_uart/Inc/command.h
         bsp/bsp_can/Src/drv_can.c
-        bsp/bsp_can/Inc/drv_can.h)
+        bsp/bsp_can/Inc/drv_can.h
+        Device/GM6020/Inc/motor_dji.h
+        Device/GM6020/Src/motor_dji.c
+        User_file/PID/Inc/PID.h
+        User_file/PID/Src/PID.c)
 
 
 # Add STM32CubeMX generated sources
@@ -56,6 +60,8 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
         bsp/bsp_led/WS2812/Src/ws2812.c
         bsp/bsp_uart/Src/command.c
         bsp/bsp_can/Src/drv_can.c
+        Device/GM6020/Src/motor_dji.c
+        User_file/PID/Src/PID.c
 )
 
 # Add include paths
@@ -64,6 +70,8 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
         bsp/bsp_led/WS2812/Inc/
         bsp/bsp_uart/Inc/
         bsp/bsp_can/Inc/
+        Device/GM6020/Inc/
+        User_file/PID/Inc/
 )
 
 # Add project symbols (macros)
@@ -79,4 +87,8 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
     stm32cubemx
 
     # Add user defined libraries
+)
+
+target_link_options(${CMAKE_PROJECT_NAME} PRIVATE
+        -u _printf_float
 )

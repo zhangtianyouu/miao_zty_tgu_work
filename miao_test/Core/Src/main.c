@@ -21,6 +21,7 @@
 #include "dma.h"
 #include "fdcan.h"
 #include "spi.h"
+#include "tim.h"
 #include "usart.h"
 #include "gpio.h"
 
@@ -30,6 +31,9 @@
 #include "command.h"
 #include "ws2812.h"
 #include "drv_can.h"
+#include "motor_dji.h"
+#include "stdio.h"
+#include "PID.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -59,6 +63,7 @@ volatile int mark=1;
 volatile uint32_t can_rx_count        = 0;   /* ← 新增: 收到多少帧 */
 volatile uint32_t can_rx_last_id      = 0;   /* ← 新增: 最近一帧的 ID */
 volatile uint8_t  can_rx_last_data[8] = {0}; /* ← 新增: 最近一帧的数据 */
+Motor_DJI motor_gm;                          /* 1 号 GM6020 */
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -75,14 +80,17 @@ void SystemClock_Config(void);
  * @param Header 帧头: Header->Identifier 就是帧 ID, Header->DataLength 是长度
  * @param Buffer 8 字节数据, 出了回调就失效, 需要就拷走
  */
+
 static void CAN1_RxCpltCallback(FDCAN_RxHeaderTypeDef *Header, uint8_t *Buffer)
 {
   can_rx_count++;
-  can_rx_last_id = Header->Identifier;
+  can_rx_last_id = Header->Identifier;       /* 保留: 用来测电机 ID */
   for (int i = 0; i < 8; i++) {
     can_rx_last_data[i] = Buffer[i];
   }
-}
+
+  (void)Motor_DJI_RxDispatch(&hfdcan1, (uint16_t)Header->Identifier, Buffer);
+}//将fdcan和电机连在一起
 
 void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size){
   if (huart == &huart7){
@@ -102,6 +110,21 @@ void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size){
     __HAL_DMA_DISABLE_IT(&hdma_uart7_rx, DMA_IT_HT);
   }
 }
+
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
+{
+  static uint32_t alive_count = 0;
+
+  if (htim->Instance == TIM6) {
+    Motor_DJI_TIM_1ms_Callback();
+
+    if (++alive_count >= MOTOR_DJI_ALIVE_PERIOD_MS) {
+      alive_count = 0;
+      Motor_DJI_TIM_100ms_Alive_Callback();
+    }
+  }
+}
+//保证pid在1ms被调用一次
 /* USER CODE END 0 */
 
 /**
@@ -142,17 +165,34 @@ int main(void)
   MX_SPI6_Init();
   MX_UART7_Init();
   MX_FDCAN1_Init();
+  MX_TIM6_Init();
   /* USER CODE BEGIN 2 */
-  
+
+  CAN_Init(&hfdcan1,CAN1_RxCpltCallback);//初始化can
+
+  (void)Motor_DJI_Init(&motor_gm, MOTOR_DJI_TYPE_GM6020, &hfdcan1, 1);//初始并选用所需电机
+  Motor_DJI_Set_Control_Method(&motor_gm, MOTOR_DJI_CTRL_OMEGA);//切换模式：omega
+  Motor_DJI_Set_PID_Gains(&motor_gm, 0.0f,0.0f,0.0f,0.05f,0.9f,0.0f);
+  Motor_DJI_Set_Target_Omega(&motor_gm, 0.0f);//初始化：速度
+
   HAL_UARTEx_ReceiveToIdle_DMA(&huart7, readBuffer, sizeof(readBuffer));
   __HAL_DMA_DISABLE_IT(&hdma_uart7_rx, DMA_IT_HT);
-  init_finished = true;                      /* ← 新增, 必须放最后 */
+
+  HAL_TIM_Base_Start_IT(&htim6);
+  init_finished = true; /*初始化完成标志 必须放最后 */
+
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
+  char message[100] = "";//串口发送数组
+
   while (1)
   {
+    Motor_DJI_Set_Target_Omega(&motor_gm, 0.0f);//设置目标：速度
+    sprintf(message, "%.3f,%.3f\n",motor_gm.feedback.omega,motor_gm.feedback.torque);
+    HAL_UART_Transmit(&huart7, (uint8_t *)message, strlen(message),100);
+    HAL_Delay(10);
     // /* 每 500ms 发一帧测试帧, 验证发送通路 */
     // static uint32_t last_tx = 0;
     // if (HAL_GetTick() - last_tx >= 500U) {
