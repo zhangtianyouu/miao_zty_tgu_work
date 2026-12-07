@@ -18,6 +18,8 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "FreeRTOS.h"
+#include "cmsis_os2.h"
 #include "dma.h"
 #include "fdcan.h"
 #include "spi.h"
@@ -28,12 +30,12 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include <string.h>
-#include "command.h"
-#include "ws2812.h"
+
+
 #include "drv_can.h"
 #include "motor_dji.h"
-#include "stdio.h"
-#include "PID.h"
+
+
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -54,20 +56,17 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-uint8_t receive[3];
-uint8_t receive2[]="b";
-uint8_t readBuffer[10];
-uint8_t command[50];
-int commandLength = 0;
-volatile int mark=1;
-volatile uint32_t can_rx_count        = 0;   /* ← 新增: 收到多少帧 */
-volatile uint32_t can_rx_last_id      = 0;   /* ← 新增: 最近一帧的 ID */
-volatile uint8_t  can_rx_last_data[8] = {0}; /* ← 新增: 最近一帧的数据 */
-Motor_DJI motor_gm;                          /* 1 号 GM6020 */
+
+volatile uint8_t Motor_state = 0;      /* 1 = 正常(彩虹+转), 0 = 故障(闪+停) */
+Motor_DJI motor_gm;//定义电机
+
+
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
+void MX_FREERTOS_Init(void);
+/* USER CODE BEGIN PFP */
 /* USER CODE BEGIN PFP */
 
 /* USER CODE END PFP */
@@ -81,50 +80,13 @@ void SystemClock_Config(void);
  * @param Buffer 8 字节数据, 出了回调就失效, 需要就拷走
  */
 
-static void CAN1_RxCpltCallback(FDCAN_RxHeaderTypeDef *Header, uint8_t *Buffer)
+static void CAN1_RxCpltCallback(FDCAN_RxHeaderTypeDef *Header, uint8_t *Buffer)//can接收回调
 {
-  can_rx_count++;
-  can_rx_last_id = Header->Identifier;       /* 保留: 用来测电机 ID */
-  for (int i = 0; i < 8; i++) {
-    can_rx_last_data[i] = Buffer[i];
-  }
-
   (void)Motor_DJI_RxDispatch(&hfdcan1, (uint16_t)Header->Identifier, Buffer);
-}//将fdcan和电机连在一起
-
-void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size){
-  if (huart == &huart7){
-    Command_Write(readBuffer, Size);
-
-    commandLength = Command_GetCommand(command);
-    if (commandLength != 0) {
-      HAL_UART_Transmit_DMA(&huart7, (uint8_t *)command, commandLength);
-      if (command[0] == '1') {
-        mark = 1;
-      }
-      else if (command[0] == '0') {
-        mark = 0;
-      }
-    }
-    HAL_UARTEx_ReceiveToIdle_DMA(&huart7, readBuffer, sizeof(readBuffer));
-    __HAL_DMA_DISABLE_IT(&hdma_uart7_rx, DMA_IT_HT);
-  }
 }
 
-void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
-{
-  static uint32_t alive_count = 0;
 
-  if (htim->Instance == TIM6) {
-    Motor_DJI_TIM_1ms_Callback();
 
-    if (++alive_count >= MOTOR_DJI_ALIVE_PERIOD_MS) {
-      alive_count = 0;
-      Motor_DJI_TIM_100ms_Alive_Callback();
-    }
-  }
-}
-//保证pid在1ms被调用一次
 /* USER CODE END 0 */
 
 /**
@@ -168,74 +130,46 @@ int main(void)
   MX_TIM6_Init();
   /* USER CODE BEGIN 2 */
 
-  CAN_Init(&hfdcan1,CAN1_RxCpltCallback);//初始化can
 
-  (void)Motor_DJI_Init(&motor_gm, MOTOR_DJI_TYPE_GM6020, &hfdcan1, 1);//初始并选用所需电机
-  Motor_DJI_Set_Control_Method(&motor_gm, MOTOR_DJI_CTRL_OMEGA);//切换模式：omega
-  Motor_DJI_Set_PID_Gains(&motor_gm, 0.0f,0.0f,0.0f,0.05f,0.9f,0.0f);
-  Motor_DJI_Set_Target_Omega(&motor_gm, 0.0f);//初始化：速度
+  CAN_Init(&hfdcan1, CAN1_RxCpltCallback);
 
-  HAL_UARTEx_ReceiveToIdle_DMA(&huart7, readBuffer, sizeof(readBuffer));
-  __HAL_DMA_DISABLE_IT(&hdma_uart7_rx, DMA_IT_HT);
+  //电机注册要在HAL_TIM_Base_Start_IT(&htim6)之前
+  (void)Motor_DJI_Init(&motor_gm, MOTOR_DJI_TYPE_GM6020, &hfdcan1, 1);
+  Motor_DJI_Set_Control_Method(&motor_gm, MOTOR_DJI_CTRL_OMEGA);//切换模式，目前：OMEGA
+  Motor_DJI_Set_PID_Gains(&motor_gm, 0.0f, 0.0f, 0.0f, 0.05f, 0.9f, 0.0f);
+  Motor_DJI_Set_Target_Omega(&motor_gm, 0.0f);//初始速度为0
+
+
 
   HAL_TIM_Base_Start_IT(&htim6);
-  init_finished = true; /*初始化完成标志 必须放最后 */
+  init_finished = true;
+
+
+
 
   /* USER CODE END 2 */
 
+  /* Init scheduler */
+  osKernelInitialize();  /* Call init function for freertos objects (in cmsis_os2.c) */
+  MX_FREERTOS_Init();
+
+  /* Start scheduler */
+  osKernelStart();
+
+  /* We should never get here as control is now taken by the scheduler */
+
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
-  char message[100] = "";//串口发送数组
+
 
   while (1)
   {
-    Motor_DJI_Set_Target_Omega(&motor_gm, 0.0f);//设置目标：速度
-    sprintf(message, "%.3f,%.3f\n",motor_gm.feedback.omega,motor_gm.feedback.torque);
-    HAL_UART_Transmit(&huart7, (uint8_t *)message, strlen(message),100);
-    HAL_Delay(10);
-    // /* 每 500ms 发一帧测试帧, 验证发送通路 */
-    // static uint32_t last_tx = 0;
-    // if (HAL_GetTick() - last_tx >= 500U) {
-    //   last_tx = HAL_GetTick();
-    //   uint8_t test_data[8] = {0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88};
-    //   CAN_Transmit_Data(&hfdcan1, 0x123, test_data, 8);
-    // }
-    //
-    //
-    //
-    // if (mark == 1) {
-    //   //红->绿
-    //   for (int i=0; i<=255; i++) {
-    //     WS2812_Ctrl(255-i,i,0);
-    //     HAL_Delay(1);
-    //   }
-    //   //绿->蓝
-    //   for (int i=0; i<=255; i++) {
-    //     WS2812_Ctrl(0,255-i,i);
-    //     HAL_Delay(1);
-    //   }
-    //   //蓝->红
-    //   for (int i=0; i<=255; i++) {
-    //     WS2812_Ctrl(i,0,255-i);
-    //     HAL_Delay(1);
-    //   }
-    // }
-    // else if (mark == 0) {
-    //   for (int i=0; i<2; i++) {
-    //     WS2812_Ctrl(255,0,255);
-    //     HAL_Delay(100);
-    //     WS2812_Ctrl(255,255,255);
-    //     HAL_Delay(200);
-    //   }
-    //   while (mark == 0) {
-    //     // WS2812_Ctrl(255,0,0);
-    //     WS2812_Ctrl(255,0,255);
-    //   }
-    // }
 
-    // HAL_GPIO_TogglePin(GPIOB, GPIO_PIN_15);
-    // HAL_GPIO_WritePin(GPIOC, GPIO_PIN_15, GPIO_PIN_SET);
-    // HAL_Delay(100);
+
+
+
+
+
 
 
     /* USER CODE END WHILE */
@@ -306,6 +240,40 @@ void SystemClock_Config(void)
 /* USER CODE BEGIN 4 */
 
 /* USER CODE END 4 */
+
+/**
+  * @brief  Period elapsed callback in non blocking mode
+  * @note   This function is called  when TIM4 interrupt took place, inside
+  * HAL_TIM_IRQHandler(). It makes a direct call to HAL_IncTick() to increment
+  * a global variable "uwTick" used as application time base.
+  * @param  htim : TIM handle
+  * @retval None
+  */
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
+{
+  /* USER CODE BEGIN Callback 0 */
+
+  /* USER CODE END Callback 0 */
+  if (htim->Instance == TIM4)
+  {
+    HAL_IncTick();
+  }
+  /* USER CODE BEGIN Callback 1 */
+
+  if (htim->Instance == TIM6)
+  {
+    static uint32_t alive_count = 0;
+
+    Motor_DJI_TIM_1ms_Callback();
+
+    if (++alive_count >= MOTOR_DJI_ALIVE_PERIOD_MS) {
+      alive_count = 0;
+      Motor_DJI_TIM_100ms_Alive_Callback();
+    }
+  }
+
+  /* USER CODE END Callback 1 */
+}
 
 /**
   * @brief  This function is executed in case of error occurrence.

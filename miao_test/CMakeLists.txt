@@ -42,7 +42,11 @@ add_executable(${CMAKE_PROJECT_NAME}
         Device/GM6020/Inc/motor_dji.h
         Device/GM6020/Src/motor_dji.c
         User_file/PID/Inc/PID.h
-        User_file/PID/Src/PID.c)
+        User_file/PID/Src/PID.c
+        APP/Task/LEDTask.c
+        APP/Task/MotorTask.c
+        APP/Types/LEDTypes.h
+        APP/Task/CommandTask.c)
 
 
 # Add STM32CubeMX generated sources
@@ -62,6 +66,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
         bsp/bsp_can/Src/drv_can.c
         Device/GM6020/Src/motor_dji.c
         User_file/PID/Src/PID.c
+
 )
 
 # Add include paths
@@ -72,6 +77,7 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
         bsp/bsp_can/Inc/
         Device/GM6020/Inc/
         User_file/PID/Inc/
+        APP/Types/
 )
 
 # Add project symbols (macros)

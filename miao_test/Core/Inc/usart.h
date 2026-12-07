@@ -41,7 +41,7 @@ extern UART_HandleTypeDef huart7;
 void MX_UART7_Init(void);
 
 /* USER CODE BEGIN Prototypes */
-
+void UART7_Receive_Start();
 /* USER CODE END Prototypes */
 
 #ifdef __cplusplus
