@@ -17,6 +17,7 @@
 另外给予一个空工程作为参考
 ## 2 代码参考
 电机驱动和can通信代码是参考中科大项目https://github.com/yssickjgd/damiao_mc02_bsp后改编而成
+
 陀螺仪读取代码https://gitee.com/kit-miao/dm-mc02
 ## 3 MOTOR电机使用说明
 ## 4 CAN通信使用说明
