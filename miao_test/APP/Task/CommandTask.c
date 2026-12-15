@@ -17,11 +17,11 @@ void StartCommandTask(void *argument)
 
     for (;;)
     {
-        osMessageQueueGet(CommandQueueHandle, &receive, 0, osWaitForever);  /* ← 改队列 */
+        osMessageQueueGet(CommandQueueHandle, &receive, 0, osWaitForever);
 
         if (receive == '@')
         {
-            commandIndex = 0;                     /* 包头: 重新开始 */
+            commandIndex = 0;                     //包头: 重新开始
         }
         else if (receive == '\n')
         {
@@ -42,7 +42,7 @@ void StartCommandTask(void *argument)
                     }
                 }
 
-                HAL_UART_Transmit(&huart7, command, commandIndex, 100);
+                // HAL_UART_Transmit(&huart7, command, commandIndex, 100);
                 HAL_UART_Transmit(&huart7, (uint8_t*)"\n",1, 100);
             }
             commandIndex = 0;

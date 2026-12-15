@@ -314,8 +314,8 @@ void Motor_DJI_TIM_100ms_Alive_Callback(void)
         if (motor->flag == motor->pre_flag)
         {
             motor->status = MOTOR_DJI_STATUS_OFFLINE;
-            PID_Reset(&motor->pid_angle);
             PID_Reset(&motor->pid_omega);
+            PID_Reset(&motor->pid_angle);
         }
         else
         {
@@ -446,4 +446,4 @@ void Motor_DJI_Set_PID_Gains(Motor_DJI *motor,
     PID_Reset(&motor->pid_omega);
 }
 
-/************************ COPYRIGHT(C) USTC-ROBOWALKER **************************/
+

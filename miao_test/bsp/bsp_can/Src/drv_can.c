@@ -220,7 +220,7 @@ void TIM_100us_CAN_PeriodElapsedCallback(void)
  */
 void TIM_1ms_CAN_PeriodElapsedCallback(void)
 {
-    // DJI电机专属
+
 
     static int mod2 = 0;
     mod2++;

@@ -32,6 +32,8 @@
 #include <string.h>
 
 
+#include "BMI088driver.h"
+
 #include "drv_can.h"
 #include "motor_dji.h"
 
@@ -59,7 +61,6 @@
 
 volatile uint8_t Motor_state = 0;      /* 1 = 正常(彩虹+转), 0 = 故障(闪+停) */
 Motor_DJI motor_gm;//定义电机
-
 
 /* USER CODE END PV */
 
@@ -128,13 +129,19 @@ int main(void)
   MX_UART7_Init();
   MX_FDCAN1_Init();
   MX_TIM6_Init();
+  MX_SPI2_Init();
   /* USER CODE BEGIN 2 */
+  while (BMI088_init()) { }        /* 失败就重试 */
 
 
   CAN_Init(&hfdcan1, CAN1_RxCpltCallback);
 
   //电机注册要在HAL_TIM_Base_Start_IT(&htim6)之前
-  (void)Motor_DJI_Init(&motor_gm, MOTOR_DJI_TYPE_GM6020, &hfdcan1, 1);
+  uint8_t ret = Motor_DJI_Init(&motor_gm, MOTOR_DJI_TYPE_GM6020, &hfdcan1, 1);
+  if (ret != 0) {
+    Error_Handler();
+  }//判断id及电机数量是否正确
+
   Motor_DJI_Set_Control_Method(&motor_gm, MOTOR_DJI_CTRL_OMEGA);//切换模式，目前：OMEGA
   Motor_DJI_Set_PID_Gains(&motor_gm, 0.0f, 0.0f, 0.0f, 0.05f, 0.9f, 0.0f);
   Motor_DJI_Set_Target_Omega(&motor_gm, 0.0f);//初始速度为0
