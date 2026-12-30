@@ -20,13 +20,15 @@
 >4. FreeRTOS系统控制多任务
 >5. dbus协议信号接收
 
-另外给予一个模板项目作为参考,该项目不包含任何应用层任务、队列和初始化调用，但仍设置了部分引脚，具体查看.ioc（FreeRTOS为默认参数）已通过编译：[miao_test_pure](./miao_test_pure)
+另外给予一个模板项目作为参考,该项目不包含任何应用层任务、队列和初始化调用，但仍设置了部分引脚，具体查看.ioc（FreeRTOS为默认参数）可根据自身需求更改，已通过编译：[miao_test_pure](./miao_test_pure)
 ## 2 注意事项
 在.txt里添加-u _printf_float，位置如下
 
 <img width="573" height="143" alt="image" src="https://github.com/user-attachments/assets/f4d1a256-3ed6-4c84-b85e-bfcedfaea4c5" />
 
-GM6020 与 C620/C610 挂同一条总线时，C620/C610 只能用 ID 1~4（反馈 ID 会重叠）
+GM6020 与 C620/C610 挂同一条总线时，C620/C610 只能用 ID 1~4（否则反馈 ID 会重叠）
+
+相关文档https://bbs.robomaster.com/wiki/20204847/814536
 
 ws2812灯使用SPI6驱动（阻塞）任务不要放在中断里
 
@@ -36,6 +38,8 @@ ws2812灯使用SPI6驱动（阻塞）任务不要放在中断里
 电机驱动和can通信代码是参考中科大项目https://github.com/yssickjgd/damiao_mc02_bsp  后改编而成
 
 陀螺仪读取代码https://gitee.com/kit-miao/dm-mc02
+
+ws2812来自官方例程https://gitee.com/kit-miao/dm-mc02
 ## 4 MOTOR电机使用说明
 初始化部分
 >定义一个Motor_DJI类型的电机，如下
@@ -72,7 +76,7 @@ ws2812灯使用SPI6驱动（阻塞）任务不要放在中断里
 >
 >至此关于电机的初始化完成
 >
-使用时，重新调用上文中设置为0的电机目标，模式依旧需要与选择的对应
+使用时，重新调用上文中设置为0的电机目标函数，将参数修改为所需，模式依旧需要与选择的对应
 ## 5 陀螺仪（含姿态解算）使用说明
 陀螺仪初始化
 >main.c中加入，启动陀螺仪，如下
@@ -98,6 +102,8 @@ ws2812灯使用SPI6驱动（阻塞）任务不要放在中断里
 <img width="402" height="62" alt="image" src="https://github.com/user-attachments/assets/e940972b-ce37-4999-a514-1dd3b3a71063" />
 
 mode 只决定接收方式：MODE_DMA 或 MODE_IT
+
+发送方式（阻塞/中断/DMA)已作为函数封装好，请自行查看串口驱动库
 ## 8 dbus协议接收使用说明（遥控器）
 初始化
 
@@ -106,4 +112,4 @@ mode 只决定接收方式：MODE_DMA 或 MODE_IT
 - 通道范围 364~1684，中位 1024；
 - 通道对应：ch0 = 右摇杆左右，ch1 = 右摇杆上下，ch2 = 左摇杆左右，ch3 = 左摇杆上下；
 - s1 = 左拨杆，s2 = 右拨杆；取值 1 = 上，2 = 下，3 = 中
-
+具体使用方法可参考例程，例程已实现使用s2切换电机使能状态，并用ch0控制电机转速
