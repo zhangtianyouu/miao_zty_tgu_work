@@ -87,12 +87,14 @@ ws2812灯使用SPI6驱动（阻塞）任务不要放在中断里
 使用时调用函数WS2812_Ctrl(uint8_t r, uint8_t g, uint8_t b)，分别对应红绿蓝三个颜色，参数范围在0~255
 ## 7 串口驱动使用说明
 在usart.c中加入下面两个函数，否则串口驱动无法正常使用
-<img width="738" height="239" alt="image" src="https://github.com/user-attachments/assets/88a09a88-26a0-46a1-9c22-8c7f9bfb1299" />
+
+<img width="820" height="411" alt="image" src="https://github.com/user-attachments/assets/e400d7d6-2389-437d-beec-4b14933fb0f0" />
 
 初始化，第二参数为接收到数据后需要执行的函数，若只接收不执行（或自定义），写法可以如下图
 
 <img width="402" height="62" alt="image" src="https://github.com/user-attachments/assets/e940972b-ce37-4999-a514-1dd3b3a71063" />
 ## 8 dbus协议接收使用说明（遥控器）
 初始化
+
 <img width="214" height="44" alt="image" src="https://github.com/user-attachments/assets/b1816646-d8e6-4f06-a408-d873e4dbf2e9" />
 
