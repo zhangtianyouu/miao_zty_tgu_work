@@ -10,7 +10,8 @@
 8. dbus协议接收使用说明（遥控器）
 ## 1 项目概述
 本项目使用dm-mc02开发板，其中.cfg文件已将其更改为h7
-此项目未接入IMU温控
+此项目未启用IMU温控
+串口驱动已封装阻塞/中断/DMA
 本项目给予一个例程实现：
 项目包括：
 >1. 上位机通过 UART7 发送 @命令\n（如 @1\n、@0\n）给 MCU；MCU 通过 CAN 控制电机，并通过 UART7 上报数据
@@ -28,6 +29,8 @@
 GM6020 与 C620/C610 挂同一条总线时，C620/C610 只能用 ID 1~4（反馈 ID 会重叠）
 
 ws2812灯使用SPI6驱动（阻塞）任务不要放在中断里
+
+
 
 ## 3 代码参考
 电机驱动和can通信代码是参考中科大项目https://github.com/yssickjgd/damiao_mc02_bsp后改编而成
@@ -93,8 +96,14 @@ ws2812灯使用SPI6驱动（阻塞）任务不要放在中断里
 初始化，第二参数为接收到数据后需要执行的函数，若只接收不执行（或自定义），写法可以如下图
 
 <img width="402" height="62" alt="image" src="https://github.com/user-attachments/assets/e940972b-ce37-4999-a514-1dd3b3a71063" />
+
+mode 只决定接收方式：MODE_DMA 或 MODE_IT
 ## 8 dbus协议接收使用说明（遥控器）
 初始化
 
 <img width="214" height="44" alt="image" src="https://github.com/user-attachments/assets/b1816646-d8e6-4f06-a408-d873e4dbf2e9" />
+
+- 通道范围 364~1684，中位 1024；
+- 通道对应：ch0 = 右摇杆左右，ch1 = 右摇杆上下，ch2 = 左摇杆左右，ch3 = 左摇杆上下；
+- s1 = 左拨杆，s2 = 右拨杆；取值 1 = 上，2 = 下，3 = 中
 
