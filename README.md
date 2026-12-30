@@ -12,15 +12,15 @@
 本项目使用dm-mc02开发板，其中.cfg文件已将其更改为h7
 此项目未启用IMU温控
 串口驱动已封装阻塞/中断/DMA
-本项目给予一个例程实现：
+本项目给予一个例程实现：[miao_test](./miao_test)
 项目包括：
->1. 上位机通过 UART7 发送 @命令\n（如 @1\n、@0\n）给 MCU；MCU 通过 CAN 控制电机，并通过 UART7 上报数据
+>1. 上位机通过 UART7 发送 @命令\n（如 @1\n、@0\n）给 MCU；MCU 通过 UART7 上报数据
 >2. ws2812灯语
 >3. 陀螺仪姿态解算并用串口打印
 >4. FreeRTOS系统控制多任务
 >5. dbus协议信号接收
 
-另外给予一个空工程作为参考
+另外给予一个模板项目作为参考,该项目不包含任何应用层任务、队列和初始化调用，但仍设置了部分引脚，具体查看.ioc（FreeRTOS为默认参数）已通过编译：[miao_test_pure](./miao_test_pure)
 ## 2 注意事项
 在.txt里添加-u _printf_float，位置如下
 
@@ -50,11 +50,11 @@ ws2812灯使用SPI6驱动（阻塞）任务不要放在中断里
 >
 ><img width="394" height="34" alt="image" src="https://github.com/user-attachments/assets/1598bb0f-7f97-4e88-b7be-ac7cb21539ac" />
 >
->电机初始化，需要输入定义的电机地址以及对应的id和名称，以GM6020为例如下，当初始化返回0时说明初始化成功
+>电机初始化，需要输入定义的电机地址以及对应的id和型号，以GM6020为例如下，当初始化返回0时说明初始化成功
 >
 ><img width="687" height="88" alt="image" src="https://github.com/user-attachments/assets/35d000a0-d70b-423c-8302-3bebb159bb7d" />
 >
->电机的注册，选择电机的模式(1.力矩Torque 2.角速度Omega 3.角度Angle)，PID的参数，以及目标(需要与选择的模式相对应)在初始化阶段必须设置为0，以防上电后直接开启，以Omega模式为例如下
+>电机的注册，选择电机的模式(1.力矩Torque 2.角速度Omega 3.角度Angle)，目标(需要与选择的模式相对应)在初始化阶段必须设置为0，以防上电后直接开启，以Omega模式为例如下
 >
 ><img width="1105" height="111" alt="image" src="https://github.com/user-attachments/assets/135b107b-1cf6-4451-9633-e26c321803cb" />
 >
@@ -89,11 +89,11 @@ ws2812灯使用SPI6驱动（阻塞）任务不要放在中断里
 ## 6 ws2812使用说明
 使用时调用函数WS2812_Ctrl(uint8_t r, uint8_t g, uint8_t b)，分别对应红绿蓝三个颜色，参数范围在0~255
 ## 7 串口驱动使用说明
-在usart.c中加入下面两个函数，否则串口驱动无法正常使用
+在usart.c中加入下面三个函数，否则串口驱动无法正常使用
 
 <img width="820" height="411" alt="image" src="https://github.com/user-attachments/assets/e400d7d6-2389-437d-beec-4b14933fb0f0" />
 
-初始化，第二参数为接收到数据后需要执行的函数，若只接收不执行（或自定义），写法可以如下图
+初始化，第二参数为接收到数据后需要执行的函数，若只注册不接收（或自定义），写法可以如下图
 
 <img width="402" height="62" alt="image" src="https://github.com/user-attachments/assets/e940972b-ce37-4999-a514-1dd3b3a71063" />
 
