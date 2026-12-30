@@ -1,26 +1,39 @@
 # miao_zty_tgu_work
 ## 目录
 1. 项目概述
-2. 代码参考
-3. MOTOR电机使用说明
-4. 陀螺仪（含姿态解算）使用说明
-5. ws2812使用说明
+2. 注意事项
+3. 代码参考
+4. MOTOR电机使用说明
+5. 陀螺仪（含姿态解算）使用说明
+6. ws2812使用说明
+7. 串口驱动使用说明
+8. dbus协议接收使用说明（遥控器）
 ## 1 项目概述
 本项目使用dm-mc02开发板，其中.cfg文件已将其更改为h7
 此项目未接入IMU温控
 本项目给予一个例程实现：
 项目包括：
->1. 上位机can通信控制电机并用串口打印数据(向上位机发送数据时需要以@开头\n结尾)
+>1. 上位机通过 UART7 发送 @命令\n（如 @1\n、@0\n）给 MCU；MCU 通过 CAN 控制电机，并通过 UART7 上报数据
 >2. ws2812灯语
 >3. 陀螺仪姿态解算并用串口打印
 >4. FreeRTOS系统控制多任务
+>5. dbus协议信号接收
 
 另外给予一个空工程作为参考
-## 2 代码参考
+## 2 注意事项
+在.txt里添加-u _printf_float，位置如下
+
+<img width="573" height="143" alt="image" src="https://github.com/user-attachments/assets/f4d1a256-3ed6-4c84-b85e-bfcedfaea4c5" />
+
+GM6020 与 C620/C610 挂同一条总线时，C620/C610 只能用 ID 1~4（反馈 ID 会重叠）
+
+ws2812灯使用SPI6驱动（阻塞）任务不要放在中断里
+
+## 3 代码参考
 电机驱动和can通信代码是参考中科大项目https://github.com/yssickjgd/damiao_mc02_bsp后改编而成
 
 陀螺仪读取代码https://gitee.com/kit-miao/dm-mc02
-## 3 MOTOR电机使用说明
+## 4 MOTOR电机使用说明
 初始化部分
 >定义一个Motor_DJI类型的电机，如下
 >
@@ -57,7 +70,7 @@
 >至此关于电机的初始化完成
 >
 使用时，重新调用上文中设置为0的电机目标，模式依旧需要与选择的对应
-## 4 陀螺仪（含姿态解算）使用说明
+## 5 陀螺仪（含姿态解算）使用说明
 陀螺仪初始化
 >main.c中加入，启动陀螺仪，如下
 >
@@ -70,7 +83,16 @@
 >在循环中更新数据，如下
 >
 ><img width="187" height="71" alt="image" src="https://github.com/user-attachments/assets/a3af6554-2e9d-4ce7-878d-c51e18ee6c65" />
-## 5 ws2812使用说明
+## 6 ws2812使用说明
 使用时调用函数WS2812_Ctrl(uint8_t r, uint8_t g, uint8_t b)，分别对应红绿蓝三个颜色，参数范围在0~255
+## 7 串口驱动使用说明
+在usart.c中加入下面两个函数，否则串口驱动无法正常使用
+<img width="738" height="239" alt="image" src="https://github.com/user-attachments/assets/88a09a88-26a0-46a1-9c22-8c7f9bfb1299" />
 
+初始化，第二参数为接收到数据后需要执行的函数，若只接收不执行（或自定义），写法可以如下图
+
+<img width="402" height="62" alt="image" src="https://github.com/user-attachments/assets/e940972b-ce37-4999-a514-1dd3b3a71063" />
+## 8 dbus协议接收使用说明（遥控器）
+初始化
+<img width="214" height="44" alt="image" src="https://github.com/user-attachments/assets/b1816646-d8e6-4f06-a408-d873e4dbf2e9" />
 
