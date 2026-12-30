@@ -8,6 +8,7 @@
 #include "main.h"
 #include "motor_dji.h"
 #include "usart.h"
+#include "uart_bsp.h"
 //
 // Created by Administrator on 2026/12/15.
 //
@@ -18,9 +19,9 @@ void StartIMUTask(void *argument)
 
 
     (void)argument;
-    ins_init();                     /* 只调一次, 内部会阻塞约 0.7s */
+                        /* 只调一次, 内部会阻塞约 0.7s */
     ins_data_t *ins = ins_data();
-    /* 初始化一次, 失败就等 100ms 重试 */
+
 
 
     for (;;)
@@ -35,7 +36,7 @@ void StartIMUTask(void *argument)
         motor_gm.feedback.omega,motor_gm.feedback.torque,ins->gyro[0], ins->gyro[1], ins->gyro[2],
                   ins->gyro_accel[0], ins->gyro_accel[1], ins->gyro_accel[2],
                   ins->roll, ins->pitch, ins->yaw);
-        HAL_UART_Transmit(&huart7, (uint8_t *)buff, strlen(buff),100);
+        UART_BSP_SendString(&huart7, buff);
 
         osDelay(10);
     }

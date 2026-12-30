@@ -39,10 +39,10 @@ add_executable(${CMAKE_PROJECT_NAME}
         bsp/bsp_uart/Inc/command.h
         bsp/bsp_can/Src/drv_can.c
         bsp/bsp_can/Inc/drv_can.h
-        Device/GM6020/Inc/motor_dji.h
-        Device/GM6020/Src/motor_dji.c
-        User_file/PID/Inc/PID.h
-        User_file/PID/Src/PID.c
+        Components/dji/Inc/motor_dji.h
+        Components/dji/Src/motor_dji.c
+        Components/PID/Inc/PID.h
+        Components/PID/Src/PID.c
         APP/Task/LEDTask.c
         APP/Task/MotorTask.c
         APP/Types/LEDTypes.h
@@ -54,7 +54,12 @@ add_executable(${CMAKE_PROJECT_NAME}
         bsp/bsp_IMU/Inc/BMI088driver.h
         bsp/bsp_IMU/Inc/ins.h
         bsp/bsp_IMU/Src/ins.c
-        APP/Task/IMUTask.c)
+        APP/Task/IMUTask.c
+        Components/DBUS/Src/dbus.c
+        Components/DBUS/Inc/dbus.h
+        bsp/bsp_uart/Src/uart_bsp.c
+        bsp/bsp_uart/Inc/uart_bsp.h
+)
 
 
 # Add STM32CubeMX generated sources
@@ -72,11 +77,13 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
         bsp/bsp_led/Src/ws2812.c
         bsp/bsp_uart/Src/command.c
         bsp/bsp_can/Src/drv_can.c
-        Device/GM6020/Src/motor_dji.c
-        User_file/PID/Src/PID.c
+        Components/dji/Src/motor_dji.c
+        Components/PID/Src/PID.c
         bsp/bsp_IMU/Src/BMI088driver.c
         bsp/bsp_IMU/Src/BMI088Middleware.c
         bsp/bsp_IMU/Src/ins.c
+        Components/DBUS/Src/dbus.c
+        bsp/bsp_uart/Src/uart_bsp.c
 )
 
 # Add include paths
@@ -85,10 +92,11 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
         bsp/bsp_led/Inc/
         bsp/bsp_uart/Inc/
         bsp/bsp_can/Inc/
-        Device/GM6020/Inc/
-        User_file/PID/Inc/
+        Components/dji/Inc/
+        Components/PID/Inc/
         APP/Types/
         bsp/bsp_IMU/Inc/
+        Components/DBUS/Inc/
 
 
 )

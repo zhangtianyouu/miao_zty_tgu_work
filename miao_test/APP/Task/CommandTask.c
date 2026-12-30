@@ -6,6 +6,8 @@
 
 #include "usart.h"
 #include "LEDTypes.h"
+#include "motor_dji.h"
+#include "uart_bsp.h"
 
 void StartCommandTask(void *argument)
 {
@@ -27,23 +29,24 @@ void StartCommandTask(void *argument)
         {
             command[commandIndex] = '\0';
 
-
+            
             if (commandIndex > 0)
             {
                 /* 这里就是一条完整命令, 长度 = commandIndex */
                 if (commandIndex == 1) {
-                    Motor_state = (uint8_t)(command[0]-'0');
+
                     LEDMessage *message = pvPortMalloc(sizeof(LEDMessage));
 
                     if (message != NULL) {
-                        message->state = (LEDState)Motor_state;
+                        message->state = (LEDState)(command[0]-'0');
+
                         osMessageQueuePut(LEDQueueHandle, &message, 0, 0);
 
                     }
                 }
 
                 // HAL_UART_Transmit(&huart7, command, commandIndex, 100);
-                HAL_UART_Transmit(&huart7, (uint8_t*)"\n",1, 100);
+                UART_BSP_SendString(&huart7, "\n");
             }
             commandIndex = 0;
         }

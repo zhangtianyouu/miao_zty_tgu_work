@@ -38,7 +38,7 @@ extern "C" {
 /* Exported types ------------------------------------------------------------*/
 /* USER CODE BEGIN ET */
 extern osMessageQueueId_t LEDQueueHandle;
-extern volatile uint8_t Motor_state;
+
 extern osMessageQueueId_t CommandQueueHandle;
 /* USER CODE END ET */
 

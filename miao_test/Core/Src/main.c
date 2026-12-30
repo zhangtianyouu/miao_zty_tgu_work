@@ -33,10 +33,12 @@
 
 
 #include "BMI088driver.h"
+#include "dbus.h"
+#include "uart_bsp.h"
 
 #include "drv_can.h"
 #include "motor_dji.h"
-
+#include "ins.h"
 
 /* USER CODE END Includes */
 
@@ -59,7 +61,7 @@
 
 /* USER CODE BEGIN PV */
 
-volatile uint8_t Motor_state = 0;      /* 1 = 正常(彩虹+转), 0 = 故障(闪+停) */
+
 Motor_DJI motor_gm;//定义电机
 
 /* USER CODE END PV */
@@ -76,7 +78,7 @@ void MX_FREERTOS_Init(void);
 /* USER CODE BEGIN 0 */
 /**
  * @brief CAN1 接收回调
- * @note  在 FDCAN1_IT0 中断里被调用, 只做搬运, 不要 HAL_Delay
+ * @note  在 FDCAN1_IT0 中断里被调用
  * @param Header 帧头: Header->Identifier 就是帧 ID, Header->DataLength 是长度
  * @param Buffer 8 字节数据, 出了回调就失效, 需要就拷走
  */
@@ -130,9 +132,13 @@ int main(void)
   MX_FDCAN1_Init();
   MX_TIM6_Init();
   MX_SPI2_Init();
+  MX_UART5_Init();
   /* USER CODE BEGIN 2 */
-  while (BMI088_init()) { }        /* 失败就重试 */
+  ins_init();                     /* 只调一次, 内部会阻塞约 0.7s */
 
+  Dbus_Init(&huart5);
+
+  (void)UART_BSP_Init(&huart7,NULL,MODE_DMA);     /* UART7: 只注册发送互斥 */
 
   CAN_Init(&hfdcan1, CAN1_RxCpltCallback);
 
