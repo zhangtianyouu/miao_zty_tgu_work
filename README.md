@@ -33,7 +33,7 @@ ws2812灯使用SPI6驱动（阻塞）任务不要放在中断里
 
 
 ## 3 代码参考
-电机驱动和can通信代码是参考中科大项目https://github.com/yssickjgd/damiao_mc02_bsp后改编而成
+电机驱动和can通信代码是参考中科大项目https://github.com/yssickjgd/damiao_mc02_bsp  后改编而成
 
 陀螺仪读取代码https://gitee.com/kit-miao/dm-mc02
 ## 4 MOTOR电机使用说明
