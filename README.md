@@ -23,18 +23,19 @@
 
 另外给予一个模板项目作为参考,该项目不包含任何应用层任务、队列和初始化调用，但仍设置了部分引脚，具体查看.ioc（FreeRTOS为默认参数）可根据自身需求更改或查看例程，已通过编译：[miao_test_pure](./miao_test_pure)
 ## 2 注意事项
-在.txt里添加-u _printf_float，位置如下
+- 若要实现串口打印需要在.txt里添加-u _printf_float，位置如下
 
 <img width="573" height="143" alt="image" src="https://github.com/user-attachments/assets/f4d1a256-3ed6-4c84-b85e-bfcedfaea4c5" />
 
-GM6020 与 C620/C610 挂同一条总线时，C620/C610 只能用 ID 1~4（否则反馈 ID 会重叠）
+- GM6020 与 C620/C610 挂同一条总线时，C620/C610 只能用 ID 1~4（否则反馈 ID 会重叠）
 
 相关文档https://bbs.robomaster.com/wiki/20204847/814536
 
-ws2812灯使用SPI6驱动（阻塞）任务不要放在中断里
+- ws2812灯使用SPI6驱动（阻塞）任务不要放在中断里
 
+- 电机代码与本项目PID文件高度耦合，使用电机时需要包含本项目PID文件，或自行更改。
 
-
+- dbus协议解读与串口驱动耦合，
 ## 3 代码参考
 电机驱动和can通信代码是参考中科大项目https://github.com/yssickjgd/damiao_mc02_bsp  后改编而成
 
